@@ -263,7 +263,7 @@ def main():
     groups = np.array([patient_of(c) for c in cases[it]])
     summary = {
         "slices": {k: int(len(v)) for k, v in split.items()},
-        "best_epoch": int(hist.val_auc_any.idxmax() + 1),
+        "best_epoch": int(hist.epoch[hist.val_auc_any.idxmax()]),
         "test_auc": round(float(roc_auc_score(yt[:, 0], pt[:, 0])), 4),
         "test_auc_95ci_patient_bootstrap": bootstrap_auc_ci(yt[:, 0], pt[:, 0], groups),
         "operating_point_sens95_chosen_on_val": operating_point(yt[:, 0], pt[:, 0], thr95),
@@ -283,10 +283,12 @@ def main():
         out / "test_predictions.csv", index=False)
 
     # ---- figures ---------------------------------------------------------------------------
-    fig, ax = plt.subplots(1, 3, figsize=(16, 4.4))
+    fig, ax = plt.subplots(1, 3, figsize=(17, 4.4), gridspec_kw={"wspace": 0.35})
     ax[0].plot(hist.epoch, hist.train_loss, "-o", ms=3, label="training loss")
     ax[0].plot(hist.epoch, hist.val_loss_any, "-o", ms=3, label="validation loss")
-    ax[0].set(xlabel="epoch", ylabel="BCE", title="Loss decreases during training")
+    ax[0].axvline(summary["best_epoch"], color="k", ls="--", lw=1,
+                  label=f"kept model: best val AUC (epoch {summary['best_epoch']})")
+    ax[0].set(xlabel="epoch", ylabel="BCE", title="Training loss decreases; val loss rises later = overfitting")
     ax[0].legend()
     f, t, _ = roc_curve(yt[:, 0], pt[:, 0])
     ax[1].plot(f, t, lw=2, label=f"test AUC {summary['test_auc']:.3f}")

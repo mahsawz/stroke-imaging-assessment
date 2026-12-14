@@ -88,6 +88,7 @@ def prepare_case(case):
         "idx": idx,
         "spacing": sp,
         "dwi_native": dwi,
+        "brain_native": fg,
     }
 
 
@@ -255,7 +256,9 @@ def _error_overlay(ax, img, gt, pr, title):
     ax.imshow(rgba, interpolation="nearest")
 
 
-def figure_cases(model, res, by_case, device, min_voxels, name, title):
+def figure_cases(model, res, by_case, device, min_voxels, name, title, show_errors=False):
+    """show_errors=False: slice with the largest true lesion (good cases).
+    show_errors=True: slice with the most wrong voxels (missed + false alarm), to explain failures."""
     fig, ax = plt.subplots(len(res), 3, figsize=(9, 3.1 * len(res)))
     ax = np.atleast_2d(ax)
     for r, row in enumerate(res.itertuples()):
@@ -263,9 +266,12 @@ def figure_cases(model, res, by_case, device, min_voxels, name, title):
         prob = predict_volume(model, c, device)
         pred = remove_small_components((prob > 0.5).astype(np.uint8), min_voxels)
         gt = c["native_mask"]
-        area = (gt.sum((0, 1)) if gt.any() else pred.sum((0, 1)))
+        if show_errors:
+            area = (gt != pred).sum((0, 1))
+        else:
+            area = gt.sum((0, 1)) if gt.any() else pred.sum((0, 1))
         k = int(np.argmax(area))
-        dwi = c["dwi_native"]
+        dwi = np.where(c["brain_native"], c["dwi_native"], -2)  # background drawn black
         lab = row.case.replace("sub-strokecase", "case ")
         show(ax[r, 0], axial(dwi, k), f"{lab}, slice {k}  ({row.spacing_mm} mm)", vmin=-2, vmax=4)
         show(ax[r, 1], axial(prob, k), "predicted probability", cmap="magma", vmin=0, vmax=1)
@@ -299,6 +305,7 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--quick", action="store_true", help="smoke test on 20 patients, 2 epochs")
+    ap.add_argument("--eval-only", action="store_true", help="skip training, load the saved best checkpoint")
     args = ap.parse_args()
     torch.manual_seed(SEED)
     np.random.seed(SEED)
@@ -315,7 +322,12 @@ def main():
     (OUT / "split.json").write_text(json.dumps(split, indent=1))
     print({k: len(v) for k, v in split.items()}, "patients")
 
-    model, hist = train(args, data, split, device)
+    if args.eval_only:
+        model = UNet2D(in_ch=2, out_ch=1, base=32).to(device)
+        model.load_state_dict(torch.load(OUT / "checkpoints" / "unet_best.pt", map_location=device))
+        hist = pd.read_csv(OUT / "training_history.csv")
+    else:
+        model, hist = train(args, data, split, device)
     figure_curves(hist)
 
     # Post-processing chosen on VALIDATION patients only (never on the test set):
@@ -330,7 +342,7 @@ def main():
     res.to_csv(OUT / "test_per_patient.csv", index=False)
     summary = {
         "n_patients": {k: len(v) for k, v in split.items()},
-        "best_epoch": int(hist.val_dice.idxmax() + 1),
+        "best_epoch": int(hist.epoch[hist.val_dice.idxmax()]),
         "val_dice_best": round(float(hist.val_dice.max()), 3),
         "min_component_voxels": min_voxels,
         "test": {m: {"mean": round(float(res[m].mean()), 3), "std": round(float(res[m].std()), 3),
@@ -350,7 +362,7 @@ def main():
     figure_cases(model, pos.tail(3)[::-1], by_case, device, min_voxels, "test_good_cases.png",
                  "Test set: 3 best cases")
     figure_cases(model, pos.head(3), by_case, device, min_voxels, "test_failure_cases.png",
-                 "Test set: 3 worst cases")
+                 "Test set: 3 worst cases (slice with most errors)", show_errors=True)
 
 
 if __name__ == "__main__":

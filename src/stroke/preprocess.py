@@ -8,6 +8,7 @@ CT and MRI need different treatment because their numbers mean different things:
   1500 on another. We therefore normalise EACH scan by its own statistics.
 """
 import numpy as np
+from scipy import ndimage
 from skimage.filters import threshold_otsu
 
 # ----------------------------------------------------------------------------
@@ -54,7 +55,11 @@ def foreground_mask(img):
     groups (dark background vs bright tissue). Simple, automatic, no extra model.
     """
     thr = threshold_otsu(img[img > np.percentile(img, 1)])
-    return img > thr * 0.5  # a little lower than Otsu, to keep dark CSF/lesion areas
+    fg = img > thr * 0.5  # a little lower than Otsu, to keep darker tissue
+    # CSF in the ventricles is dark on DWI and would leave holes: fill them slice by slice.
+    for k in range(fg.shape[2]):
+        fg[:, :, k] = ndimage.binary_fill_holes(fg[:, :, k])
+    return fg
 
 
 def normalize_mri(img, fg=None, clip=(0.5, 99.5)):

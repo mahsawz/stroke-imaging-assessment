@@ -119,8 +119,9 @@ def figure_isles_examples(df):
     fig, axes = plt.subplots(len(picks), 4, figsize=(10, 2.7 * len(picks)))
     for r, row in enumerate(picks):
         d = load_isles_case(row.case)
-        dwi, _ = normalize_mri(d["dwi"])
-        adc, _ = normalize_mri(d["adc"])
+        dwi, fg = normalize_mri(d["dwi"])
+        adc, _ = normalize_mri(d["adc"], fg)
+        dwi[~fg], adc[~fg] = -2, -2  # display only: draw background black
         k = int(np.argmax(d["mask"].sum(axis=(0, 1))))  # slice with the most lesion
         m = axial(d["mask"], k)
         lab = f"{row.case.replace('sub-strokecase', 'case ')} | {row.lesion_ml:.1f} mL | slice {k}"
@@ -191,11 +192,19 @@ def analyse_bhsd():
             row[f"{name}_mean_hu"] = float(ct[mv].mean()) if mv.any() else np.nan
         rows.append(row)
 
-        flat = m.reshape(-1, m.shape[2])
+        px = d["spacing"][0]
         for k in range(m.shape[2]):
-            sr = {"case": case, "slice": k, "hemorrhage": int((flat[:, k] > 0).any())}
+            mk = m[:, :, k]
+            sr = {"case": case, "slice": k, "hemorrhage": int(mk.any())}
+            # Anatomical label check: distance (mm, in-plane) from each voxel to the nearest
+            # skull bone (HU > 300). Epidural/subdural blood lies against the skull,
+            # intraventricular/intraparenchymal blood lies deep. Wrong labels would break this.
+            bone_dist = ndimage.distance_transform_edt(ct[:, :, k] < 300) * px if mk.any() else None
             for v, name in BHSD_LABELS.items():
-                sr[name] = int((flat[:, k] == v).any())
+                sel = mk == v
+                sr[name] = int(sel.any())
+                sr[f"{name}_area_px"] = int(sel.sum())
+                sr[f"{name}_bone_mm"] = float(np.median(bone_dist[sel])) if sel.any() else np.nan
             slice_rows.append(sr)
 
     df, sl = pd.DataFrame(rows), pd.DataFrame(slice_rows)
@@ -205,6 +214,7 @@ def analyse_bhsd():
     figure_bhsd_windowing(df)
     figure_bhsd_subtypes(sl)
     figure_bhsd_balance(df, sl)
+    figure_bhsd_label_check(sl)
 
     names = list(BHSD_LABELS.values())
     return {
@@ -223,12 +233,13 @@ def analyse_bhsd():
         "mean_hu_inside_subtype": {n: round(float(df[f"{n}_mean_hu"].mean()), 1) for n in names},
         "mean_hu_normal_brain": round(float(df.brain_mean_hu.mean()), 1),
         "slices_with_more_than_one_subtype": int((sl[names].sum(1) > 1).sum()),
+        "median_distance_to_skull_mm": {n: round(float(sl[f"{n}_bone_mm"].median()), 1) for n in names},
     }
 
 
 def figure_bhsd_windowing(df):
     """Same slice under different windows + where the windows sit on the HU histogram."""
-    case = df.sort_values("hemorrhage_ml").iloc[int(0.6 * len(df))].case
+    case = df.sort_values("hemorrhage_ml").iloc[int(0.85 * len(df))].case
     d = load_bhsd_case(case)
     k = int(np.argmax((d["mask"] > 0).sum(axis=(0, 1))))
     hu, m = axial(d["ct"], k), axial(d["mask"], k)
@@ -248,20 +259,17 @@ def figure_bhsd_windowing(df):
 
 
 def figure_bhsd_subtypes(sl):
-    """For each subtype: the slice where it is most visible, without and with the mask."""
+    """For each subtype a TYPICAL example: among the 20 slices where it is largest, the one
+    whose distance to the skull is closest to that subtype's median (avoids odd outliers)."""
     fig, ax = plt.subplots(2, 5, figsize=(17, 7.2))
     for c, (v, name) in enumerate(BHSD_LABELS.items()):
-        cand = sl[sl[name] == 1]
+        cand = sl[sl[name] == 1].nlargest(20, f"{name}_area_px")
         if cand.empty:
             ax[0, c].set_axis_off(); ax[1, c].set_axis_off()
             continue
-        best, best_area = None, -1  # among up to 15 candidate slices pick the largest area
-        for _, r in cand.sample(min(15, len(cand)), random_state=SEED).iterrows():
-            d = load_bhsd_case(r.case)
-            area = (d["mask"][:, :, r.slice] == v).sum()
-            if area > best_area:
-                best, best_area = (d, r), area
-        d, r = best
+        typical = sl[f"{name}_bone_mm"].median()
+        r = cand.loc[(cand[f"{name}_bone_mm"] - typical).abs().idxmin()]
+        d = load_bhsd_case(r.case)
         img = window_ct(axial(d["ct"], int(r.slice)))
         lab = axial(d["mask"], int(r.slice))
         show(ax[0, c], img, f"{name} - {BHSD_LABEL_NAMES[name]}")
@@ -289,6 +297,28 @@ def figure_bhsd_balance(df, sl):
     ax[2].bar(["no hemorrhage", "hemorrhage"], [neg, pos], color=["#999999", "#e6194b"])
     ax[2].set(title=f"Slice-level labels (Task 3): {100 * pos / len(sl):.0f}% positive", ylabel="slices")
     save(fig, OUT / "bhsd_class_balance.png")
+
+
+def figure_bhsd_label_check(sl):
+    """Left: distance to skull per subtype (anatomy check of the label map).
+    Right: the most atypical epidural label (far from bone), an example of label noise."""
+    names = list(BHSD_LABELS.values())
+    fig = plt.figure(figsize=(13, 4.2))
+    ax0 = fig.add_subplot(1, 3, (1, 2))
+    data = [sl[f"{n}_bone_mm"].dropna() for n in names]
+    bp = ax0.boxplot(data, tick_labels=names, showfliers=False, patch_artist=True)
+    for patch, v in zip(bp["boxes"], BHSD_LABELS):
+        patch.set_facecolor(SUBTYPE_COLORS[v]); patch.set_alpha(0.6)
+    ax0.set(ylabel="median distance to skull (mm)",
+            title="Label sanity check: EDH/SDH lie against the skull, IPH/IVH lie deep")
+    edh = sl[(sl.EDH == 1) & (sl.EDH_area_px > 200)]
+    ax1 = fig.add_subplot(1, 3, 3)
+    if not edh.empty:
+        r = edh.loc[edh.EDH_bone_mm.idxmax()]
+        d = load_bhsd_case(r.case)
+        overlay_multiclass(ax1, window_ct(axial(d["ct"], int(r.slice))), axial(d["mask"], int(r.slice)),
+                           title=f"Atypical 'EDH' label, {r.EDH_bone_mm:.0f} mm from skull\n(possible label noise)")
+    save(fig, OUT / "bhsd_label_check.png")
 
 
 if __name__ == "__main__":

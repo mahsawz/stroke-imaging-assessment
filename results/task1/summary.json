@@ -1,0 +1,68 @@
+{
+  "isles": {
+    "n_cases": 250,
+    "cases_without_lesion": 3,
+    "dwi_adc_mask_same_grid": "250/250",
+    "flair_same_grid_as_mask": "0/250",
+    "lesion_brighter_on_dwi": "246/247",
+    "lesion_darker_on_adc": "246/247",
+    "lesion_ml_median": 7.17,
+    "lesion_ml_iqr": [
+      1.83,
+      22.61
+    ],
+    "lesion_ml_min_max": [
+      0.04,
+      482.2
+    ],
+    "cases_under_5ml": "101/247",
+    "lesions_per_patient_median": 5.0,
+    "lesions_per_patient_max": 126,
+    "individual_lesions_total": 2349,
+    "individual_lesions_under_1ml": "2055/2349",
+    "lesion_voxel_fraction_mean_pct": 0.327,
+    "slices_with_lesion_pct": 30.8
+  },
+  "bhsd": {
+    "n_cases": 192,
+    "ct_mask_same_grid": "188/192",
+    "slice_thickness_mm_range": [
+      0.5,
+      6.52
+    ],
+    "cases_without_hemorrhage": 0,
+    "slices_total": 6404,
+    "slices_positive": 2368,
+    "slices_positive_pct": 37.0,
+    "scans_containing_subtype": {
+      "EDH": 23,
+      "IPH": 127,
+      "IVH": 104,
+      "SAH": 109,
+      "SDH": 70
+    },
+    "slices_containing_subtype": {
+      "EDH": 181,
+      "IPH": 888,
+      "IVH": 713,
+      "SAH": 976,
+      "SDH": 765
+    },
+    "subtype_median_ml_when_present": {
+      "EDH": 5.07,
+      "IPH": 9.3,
+      "IVH": 2.27,
+      "SAH": 1.96,
+      "SDH": 6.02
+    },
+    "mean_hu_inside_subtype": {
+      "EDH": 57.0,
+      "IPH": 49.3,
+      "IVH": 38.4,
+      "SAH": 44.0,
+      "SDH": 51.2
+    },
+    "mean_hu_normal_brain": 30.6,
+    "slices_with_more_than_one_subtype": 887
+  }
+}

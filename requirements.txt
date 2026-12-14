@@ -1,0 +1,12 @@
+# Tested with Python 3.12 on the UCalgary ARC cluster (NVIDIA GPUs, CUDA 13)
+torch>=2.2
+torchvision>=0.17
+nibabel>=5.0
+numpy>=1.26
+scipy>=1.11
+scikit-image>=0.22
+scikit-learn>=1.4
+pandas>=2.0
+matplotlib>=3.8
+tqdm>=4.66
+grad-cam>=1.5

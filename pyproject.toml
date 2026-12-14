@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stroke"
+version = "0.1.0"
+description = "Stroke imaging assessment: ischemic lesion segmentation (ISLES 2022) and hemorrhage classification (BHSD)"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

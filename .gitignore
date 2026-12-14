@@ -1,0 +1,25 @@
+# Data is never committed (size + dataset licences). See README for download steps.
+data/
+*.nii
+*.nii.gz
+*.zip
+
+# The assignment document belongs to the lab; keep it out of the public repo.
+*.pdf
+
+# Python / environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+.ipynb_checkpoints/
+
+# Training artifacts (large); figures and metric tables ARE committed
+results/**/checkpoints/
+*.pt
+*.pth
+logs/
+slurm-*.out
+
+.DS_Store

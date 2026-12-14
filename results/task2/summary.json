@@ -1,0 +1,36 @@
+{
+  "n_patients": {
+    "train": 175,
+    "val": 38,
+    "test": 37
+  },
+  "best_epoch": 47,
+  "val_dice_best": 0.785,
+  "min_component_voxels": 3,
+  "test": {
+    "dice": {
+      "mean": 0.736,
+      "std": 0.21,
+      "median": 0.836
+    },
+    "lesion_f1": {
+      "mean": 0.651,
+      "std": 0.224,
+      "median": 0.667
+    },
+    "abs_vol_diff_ml": {
+      "mean": 13.593,
+      "std": 48.566,
+      "median": 1.209
+    }
+  },
+  "test_lesions": {
+    "found": 170,
+    "missed": 218,
+    "false_alarms": 56
+  },
+  "test_dice_by_lesion_size": {
+    "<5 mL": 0.639,
+    ">=5 mL": 0.802
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "slices": {
+    "train": 4469,
+    "val": 993,
+    "test": 942
+  },
+  "best_epoch": 3,
+  "test_auc": 0.912,
+  "test_auc_95ci_patient_bootstrap": [
+    0.878,
+    0.94
+  ],
+  "operating_point_sens95_chosen_on_val": {
+    "threshold": 0.1836,
+    "sensitivity": 0.95,
+    "specificity": 0.596,
+    "ppv": 0.568,
+    "npv": 0.955,
+    "tp": 321,
+    "fp": 244,
+    "tn": 360,
+    "fn": 17
+  },
+  "operating_point_youden_for_comparison": {
+    "threshold": 0.6146,
+    "sensitivity": 0.722,
+    "specificity": 0.899,
+    "ppv": 0.8,
+    "npv": 0.852,
+    "tp": 244,
+    "fp": 61,
+    "tn": 543,
+    "fn": 94
+  },
+  "test_auc_per_subtype": {
+    "EDH": 0.764,
+    "IPH": 0.933,
+    "IVH": 0.955,
+    "SAH": 0.86,
+    "SDH": 0.744
+  },
+  "test_positive_slices_per_subtype": {
+    "EDH": 25,
+    "IPH": 148,
+    "IVH": 94,
+    "SAH": 169,
+    "SDH": 96
+  },
+  "test_sensitivity_by_subtype_at_threshold": {
+    "EDH": 0.8,
+    "IPH": 0.993,
+    "IVH": 0.989,
+    "SAH": 0.97,
+    "SDH": 0.938
+  },
+  "gradcam_true_positives": {
+    "n": 321,
+    "peak_inside_bleed_pct": 34.6,
+    "mean_cam_energy_inside_bleed_pct": 13.2,
+    "mean_bleed_area_pct_of_image (chance level)": 4.1
+  }
+}

@@ -10,7 +10,7 @@ University of Calgary **ARC** cluster:
 | 3 | BHSD, non-contrast CT | Slice-level **hemorrhage detection**, ResNet-18 (+ subtype extension) | **AUC 0.920** (95% CI 0.894–0.941); **sensitivity 0.96**, specificity 0.60 at the clinical threshold |
 | 4 | — | Write-up | [`docs/WRITEUP.md`](docs/WRITEUP.md) |
 
-📄 **Write-up (Task 4):** [docs/WRITEUP.md](docs/WRITEUP.md)  ·  📚 **Concepts and glossary:** [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md)
+📄 **Write-up (Task 4):** [docs/WRITEUP.md](docs/WRITEUP.md)  ·  📘 **Full report:** [docs/REPORT.md](docs/REPORT.md)  ·  📓 **Task 1 notebook:** [notebooks/task1_walkthrough.ipynb](notebooks/task1_walkthrough.ipynb)  ·  📚 **Concepts and glossary:** [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md)
 
 ---
 
@@ -120,8 +120,11 @@ these the hardest subtypes. Full results are in [results/task3_multilabel](resul
 │   └── task3_classification.py # Task 3: slice labels, train, threshold, Grad-CAM
 ├── slurm/                      # ARC job scripts (CPU for Task 1, A100 GPU for Tasks 2–3)
 ├── results/                    # figures, per-case CSV tables, summary.json for each task
+├── notebooks/
+│   └── task1_walkthrough.ipynb # Task 1 step by step, with saved figures
 └── docs/
     ├── WRITEUP.md              # Task 4
+    ├── REPORT.md               # full report: each choice and its reason
     └── STUDY_GUIDE.md          # clinical and technical background
 ```
 
@@ -156,7 +159,7 @@ unzip -q raw/label_192.zip -d bhsd
 
 ```bash
 python scripts/task1_explore.py                       # CPU, ~15 min
-python scripts/task2_segmentation.py                  # GPU, ~13 min on an A100
+python scripts/task2_segmentation.py --epochs 60      # GPU, ~12 min on an A100
 python scripts/task3_classification.py                # GPU, ~2 min (first run also builds a slice cache)
 python scripts/task3_classification.py --multilabel   # extension
 ```
@@ -169,12 +172,13 @@ Add `--quick` to Task 2 or Task 3 for a smoke test that takes about a minute.
 ```bash
 mkdir -p logs
 sbatch slurm/task1.slurm
-sbatch slurm/task2.slurm
+sbatch slurm/task2.slurm --epochs 60
 sbatch slurm/task3.slurm
 sbatch slurm/task3.slurm --multilabel
 ```
 
-All randomness is seeded (`SEED = 42`), and reruns reproduced identical metrics. Outputs go to
+Random seeds are fixed (`SEED = 42`). Retraining both Task 3 models gave the same metrics; the Task 2
+model was trained once, and only its evaluation was repeated. Outputs go to
 `results/` (override with `STROKE_RESULTS`). Model checkpoints are not committed.
 
 ## Datasets and licences
